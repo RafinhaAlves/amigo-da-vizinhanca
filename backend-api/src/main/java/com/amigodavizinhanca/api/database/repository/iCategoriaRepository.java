@@ -8,5 +8,5 @@ import com.amigodavizinhanca.api.database.model.CategoriaEntity;
 public interface iCategoriaRepository extends JpaRepository<CategoriaEntity, Integer> {
     Optional<CategoriaEntity> findByNome(String nome);
 
-    List<CategoriaEntity> findAllByOrderByNomeCategoriaAsc();
+    List<CategoriaEntity> findAllByOrderByNomeAsc();
 }
