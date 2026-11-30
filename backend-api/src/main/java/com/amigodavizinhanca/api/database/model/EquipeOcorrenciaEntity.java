@@ -4,38 +4,31 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import com.amigodavizinhanca.api.utils.ChavesCompostas;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.IdClass;
 import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
 @Getter
-@Table (name = "EQUIPE_OCORRENCIA", schema = "dbo")
+@Table(name = "EQUIPE_OCORRENCIA", schema = "dbo")
 @IdClass(ChavesCompostas.class)
 @NoArgsConstructor
 @AllArgsConstructor
 @Setter
-@Builder  
+@Builder
 public class EquipeOcorrenciaEntity {
 
-    @Id 
-    @Column
-    (
-        name = "id_ocorrencia", 
-        nullable = false
-    )
+    @Id
+    @Column(name = "id_ocorrencia", nullable = false)
     private Integer idOcorrencia;
 
     @Id
-    @Column 
-    (
-        name = "id_equipe",
-        nullable = false
-    ) 
+    @Column(name = "id_equipe", nullable = false)
     private Integer idEquipe;
-    @ManyToOne (optional = false)
-    @JoinColumn 
-    (
+
+    @ManyToOne(optional = false)
+    @JoinColumn(
         name = "id_ocorrencia",
         nullable = false,
         insertable = false,
@@ -45,30 +38,24 @@ public class EquipeOcorrenciaEntity {
 
     @ManyToOne(optional = false)
     @JoinColumn(
-        name = "id_equipe", 
+        name = "id_equipe",
         nullable = false,
         insertable = false,
         updatable = false
     )
     private EquipeManutencaoEntity equipe;
+
     @Column(
-        name = "data_atribuicao", 
+        name = "data_atribuicao",
         nullable = false,
         columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
-    
     )
     private LocalDateTime dataAtribuicao;
-    @Column
-    (
-        name = "prazo_estimado",
-        nullable = false
-    )
+
+    @Column(name = "prazo_estimado", nullable = false)
     private LocalDate prazoEstimado;
-    @Column 
-    (
-        name = "prioridade_atribuicao",
-        nullable = false,
-        length = 20
-    )
-    private String prioridadeAtribuicao;  
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "prioridade_atribuicao", nullable = false, length = 20)
+    private PrioridadeAtribuicao prioridadeAtribuicao;
 }
