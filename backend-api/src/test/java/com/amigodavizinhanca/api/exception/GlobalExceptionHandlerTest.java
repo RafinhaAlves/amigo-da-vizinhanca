@@ -59,24 +59,25 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void entityNotFoundErrorResponse_shouldReturnStandardizedFormat() {
-        OcorrenciaRequest requestWithInvalidCategoria = new OcorrenciaRequest();
-        requestWithInvalidCategoria.setTitulo("Teste");
-        requestWithInvalidCategoria.setDescricao("Descrição teste");
-        requestWithInvalidCategoria.setIdCategoria(999999);
-        requestWithInvalidCategoria.setIdMorador(999999);
-        requestWithInvalidCategoria.setEnderecoProblema("Rua Teste");
+        // Morador is checked first in the service, so it will throw "Morador não encontrado" first
+        OcorrenciaRequest requestWithInvalidMorador = new OcorrenciaRequest();
+        requestWithInvalidMorador.setTitulo("Teste");
+        requestWithInvalidMorador.setDescricao("Descrição teste");
+        requestWithInvalidMorador.setIdCategoria(1); // Valid categoria
+        requestWithInvalidMorador.setIdMorador(999999); // Invalid morador
+        requestWithInvalidMorador.setEnderecoProblema("Rua Teste");
 
         webTestClient.post()
                 .uri("/v1/ocorrencias")
                 .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(requestWithInvalidCategoria)
+                .bodyValue(requestWithInvalidMorador)
                 .exchange()
                 .expectStatus().isNotFound()
                 .expectBody()
                 .jsonPath("$.timestamp").exists()
                 .jsonPath("$.status").isEqualTo(404)
                 .jsonPath("$.error").isEqualTo("Not Found")
-                .jsonPath("$.message").isEqualTo("Categoria não encontrada: *999999")
+                .jsonPath("$.message").isEqualTo("Morador não encontrado com id: 999999")
                 .jsonPath("$.path").isEqualTo("/v1/ocorrencias")
                 .jsonPath("$.validationErrors").isEmpty();
     }

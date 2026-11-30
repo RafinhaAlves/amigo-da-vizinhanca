@@ -11,7 +11,7 @@ import lombok.*;
 @ToString
 @Builder
 public class OcorrenciaFinalizarRequest {
-    @NotBlank
+    @NotBlank(message = "Descrição da solução é obrigatória para finalizar a ocorrência")
     @Size(max = 5000)
     private String solucaoDescricao;
 }
