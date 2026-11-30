@@ -1,18 +1,21 @@
 package com.amigodavizinhanca.api.database.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.NativeQuery;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.amigodavizinhanca.api.database.model.OcorrenciaEntity;
 import com.amigodavizinhanca.api.dto.Ocorrencia.OcorrenciasProjection;
 import java.util.List;
+import java.util.Optional;
 
 public interface iOcorrenciaRepository extends JpaRepository<OcorrenciaEntity, Integer> {
-    @NativeQuery (value = """
+    @Query(value = """
         SELECT o.id_ocorrencia          idOcorrencia,
                 o.titulo                titulo,
                 c.nome_categoria        nomeCategoria,
-                m.nome                  nomeMorador,   
+                m.nome                  nomeMorador,
                 o.descricao             descricao,
                 o.data_registro         dataRegistro,
                 o.status                status,
@@ -20,6 +23,19 @@ public interface iOcorrenciaRepository extends JpaRepository<OcorrenciaEntity, I
         FROM ocorrencia o
         INNER JOIN morador m ON o.id_morador = m.id_morador
         INNER JOIN categoria AS c ON o.id_categoria = c.id_categoria
-        """)
+        """, nativeQuery = true)
     List<OcorrenciasProjection> getAllOcorrencias();
+
+    @Query("SELECT o FROM OcorrenciaEntity o LEFT JOIN FETCH o.morador m LEFT JOIN FETCH o.categoria c WHERE o.idOcorrencia = :id")
+    Optional<OcorrenciaEntity> findByIdWithDetails(@Param("id") Integer id);
+
+    List<OcorrenciaEntity> findByMorador_IdMorador(Integer idMorador);
+
+    List<OcorrenciaEntity> findByStatus(String status);
+
+    List<OcorrenciaEntity> findByCategoria_IdCategoria(Integer idCategoria);
+
+    @Modifying
+    @Query("UPDATE OcorrenciaEntity o SET o.status = :status WHERE o.idOcorrencia = :id")
+    void updateStatus(@Param("id") Integer id, @Param("status") String status);
 }

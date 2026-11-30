@@ -2,21 +2,31 @@ package com.amigodavizinhanca.api.dto.Ocorrencia;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 
-@Getter 
+@Getter
 @Setter
-@NoArgsConstructor 
+@NoArgsConstructor
 @AllArgsConstructor
 @ToString
-@Builder 
+@Builder
 public class OcorrenciaRequest {
-    @NotBlank 
-    private String titulo;
-    @NotBlank 
-    private String descricao;
-    @NotNull  
-    private int idCategoria;
     @NotBlank
+    @Size(max = 100)
+    private String titulo;
+
+    @NotBlank
+    @Size(max = 5000)
+    private String descricao;
+
+    @NotNull
+    private Integer idCategoria;
+
+    @NotNull
+    private Integer idMorador;
+
+    @NotBlank
+    @Size(max = 200)
     private String enderecoProblema;
 }

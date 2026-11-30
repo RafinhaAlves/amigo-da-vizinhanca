@@ -4,17 +4,23 @@ import java.time.LocalDateTime;
 
 import lombok.*;
 
-@Getter 
+@Getter
 @Setter
-@NoArgsConstructor 
+@NoArgsConstructor
 @AllArgsConstructor
-@ToString 
-@Builder 
+@ToString
+@Builder
 public class OcorrenciaResponse {
+    private Integer idOcorrencia;
     private String titulo;
-    private String nome;
     private String descricao;
+    private String enderecoProblema;
     private LocalDateTime dataRegistro;
     private String status;
-    private String enderecoProblema;
+    private String solucaoDescricao;
+    private LocalDateTime conclusaoData;
+    private Integer idMorador;
+    private String nomeMorador;
+    private Integer idCategoria;
+    private String nomeCategoria;
 }
