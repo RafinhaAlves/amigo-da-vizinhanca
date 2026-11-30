@@ -40,12 +40,12 @@ public class MoradorEntity {
     private String email;
     @Column (
         nullable = false,
-        length = 15
+        length = 100
     )
     private String senha;
     @Column (
         nullable = false,
-        length = 25
+        length = 15
     )
     private String telefone;
     @Column (
