@@ -737,3 +737,7 @@ jakarta.validation.UnexpectedTypeException: HV000030: No validator could be foun
 	at org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run(TaskThread.java:74) ~[tomcat-embed-core-11.0.27.jar:11.0.27]
 	at java.base/java.lang.Thread.run(Thread.java:1474) ~[na:na]
 
+2026-11-30T04:57:24.600-03:00  WARN 30148 --- [api] [5b-27eae3a2eeb8] c.m.s.jdbc.internals.TDS.Command         : TDSCommand@19521a48 (SQLServerStatement:714 executeXXX): Command could not be timed out. Reason: Socket closed
+2026-11-30T04:57:24.042-03:00  WARN 30148 --- [api] [l-1:housekeeper] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection ConnectionID:52 ClientConnectionId: a857372e-cba2-4430-8e5b-27eae3a2eeb8 (A conexão está fechada.). Possibly consider using a shorter maxLifetime value.
+2026-11-30T05:19:03.686-03:00  WARN 30148 --- [api] [43-ce23bd8369f7] c.m.s.jdbc.internals.TDS.Command         : TDSCommand@6c26e6c0 (SQLServerStatement:828 executeXXX): Command could not be timed out. Reason: Socket closed
+2026-11-30T05:19:03.648-03:00  WARN 30148 --- [api] [l-1:housekeeper] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection ConnectionID:62 ClientConnectionId: dc3b4354-6291-4bd7-af43-ce23bd8369f7 (A conexão está fechada.). Possibly consider using a shorter maxLifetime value.
