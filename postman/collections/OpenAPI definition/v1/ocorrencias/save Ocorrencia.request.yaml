@@ -1,0 +1,46 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/v1/ocorrencias"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "descricao": "string",
+      "enderecoProblema": "string",
+      "idCategoria": 1913,
+      "titulo": "string"
+    }
+  $type: |-
+    {
+      "type": "object",
+      "properties": {
+        "titulo": {
+          "type": "string",
+          "minLength": 1
+        },
+        "descricao": {
+          "type": "string",
+          "minLength": 1
+        },
+        "idCategoria": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "enderecoProblema": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "descricao",
+        "enderecoProblema",
+        "idCategoria",
+        "titulo"
+      ]
+    }
+settings: {}
+examples: ./.resources/save Ocorrencia.resources/examples
+order: 2000

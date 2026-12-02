@@ -1,0 +1,16 @@
+# Use this workspace to collaborate
+workspace:
+  id: dac80c7e-1cb6-4374-895c-79c8ed1ebb32
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
+cloudResources:
+  collections:
+    ../postman/collections/My Collection: 60463337-e4707eaa-81e4-4304-a4b8-b62459e644bf
+
+localResources:
+  specs:
+    - ../postman/specs/OpenAPI definition/index.json
+resourceNameMappings:
+  specs:
+    - ../postman/specs/OpenAPI definition/index.json: OpenAPI definition

@@ -10,9 +10,11 @@ ocorrencias.txt
 target/
 .mvn/
 *.jar
+*.log
 
 # IDEs e Sistema
 .vscode/
 .idea/
 *.swp
 .DS_Store
+.env
