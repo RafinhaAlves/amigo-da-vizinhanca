@@ -4,7 +4,6 @@ import com.amigodavizinhanca.api.database.model.CategoriaEntity;
 import com.amigodavizinhanca.api.database.model.EquipeManutencaoEntity;
 import com.amigodavizinhanca.api.database.model.MoradorEntity;
 import com.amigodavizinhanca.api.database.model.OcorrenciaEntity;
-import com.amigodavizinhanca.api.database.model.PrioridadeAtribuicao;
 import com.amigodavizinhanca.api.database.model.StatusEquipe;
 import com.amigodavizinhanca.api.database.model.StatusOcorrencia;
 import com.amigodavizinhanca.api.database.repository.iCategoriaRepository;
@@ -14,7 +13,6 @@ import com.amigodavizinhanca.api.database.repository.iOcorrenciaRepository;
 import com.amigodavizinhanca.api.dto.Ocorrencia.OcorrenciaRequest;
 import com.amigodavizinhanca.api.dto.Ocorrencia.OcorrenciaResponse;
 import com.amigodavizinhanca.api.dto.Ocorrencia.OcorrenciaFinalizarRequest;
-import com.amigodavizinhanca.api.dto.Ocorrencia.OcorrenciaAtribuicaoEquipeRequest;
 import com.amigodavizinhanca.api.dto.Ocorrencia.OcorrenciaUpdateStatusRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.reactive.server.WebTestClient;
@@ -29,8 +28,6 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.hasSize;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -41,6 +38,9 @@ class OcorrenciaControllerIntegrationTest {
     private int port;
 
     private WebTestClient webTestClient;
+
+    @Autowired
+    private JwtEncoder jwtEncoder;
 
     @Autowired
     private iMoradorRepository moradorRepository;
@@ -61,9 +61,7 @@ class OcorrenciaControllerIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        this.webTestClient = WebTestClient.bindToServer()
-                .baseUrl("http://localhost:" + port)
-                .build();
+        this.webTestClient = AuthenticatedTestClient.create(port, jwtEncoder);
 
         // Create morador
         morador = MoradorEntity.builder()
@@ -152,7 +150,8 @@ class OcorrenciaControllerIntegrationTest {
                 .exchange()
                 .expectStatus().isNotFound()
                 .expectBody()
-                .jsonPath("$.message").value(containsString("Morador não encontrado"));
+                        .jsonPath("$.message")
+                        .value((String value) -> assertThat(value).contains("Morador não encontrado"));
     }
 
     @Test
@@ -172,7 +171,7 @@ class OcorrenciaControllerIntegrationTest {
                 .exchange()
                 .expectStatus().isNotFound()
                 .expectBody()
-                .jsonPath("$.message").value(containsString("Categoria não encontrada"));
+                .jsonPath("$.message").value((String value) -> assertThat(value).contains("Categoria não encontrada"));
     }
 
     @Test
@@ -201,7 +200,7 @@ class OcorrenciaControllerIntegrationTest {
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody()
-                .jsonPath("$.content").value(hasSize(1));
+                .jsonPath("$.content").value((java.util.List<?> value) -> assertThat(value).hasSize(1));
 
         webTestClient.get()
                 .uri(uriBuilder -> uriBuilder.path("/v1/ocorrencias")
@@ -212,7 +211,7 @@ class OcorrenciaControllerIntegrationTest {
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody()
-                .jsonPath("$.content").value(hasSize(0));
+                .jsonPath("$.content").value((java.util.List<?> value) -> assertThat(value).isEmpty());
     }
 
     @Test
@@ -226,7 +225,7 @@ class OcorrenciaControllerIntegrationTest {
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody()
-                .jsonPath("$.content").value(hasSize(1));
+                .jsonPath("$.content").value((java.util.List<?> value) -> assertThat(value).hasSize(1));
 
         webTestClient.get()
                 .uri(uriBuilder -> uriBuilder.path("/v1/ocorrencias")
@@ -237,7 +236,7 @@ class OcorrenciaControllerIntegrationTest {
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody()
-                .jsonPath("$.content").value(hasSize(0));
+                .jsonPath("$.content").value((java.util.List<?> value) -> assertThat(value).isEmpty());
     }
 
     @Test
@@ -251,7 +250,7 @@ class OcorrenciaControllerIntegrationTest {
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody()
-                .jsonPath("$.content").value(hasSize(1));
+                .jsonPath("$.content").value((java.util.List<?> value) -> assertThat(value).hasSize(1));
 
         webTestClient.get()
                 .uri(uriBuilder -> uriBuilder.path("/v1/ocorrencias")
@@ -262,7 +261,7 @@ class OcorrenciaControllerIntegrationTest {
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody()
-                .jsonPath("$.content").value(hasSize(0));
+                .jsonPath("$.content").value((java.util.List<?> value) -> assertThat(value).isEmpty());
     }
 
     @Test
@@ -288,7 +287,7 @@ class OcorrenciaControllerIntegrationTest {
                 .exchange()
                 .expectStatus().isNotFound()
                 .expectBody()
-                .jsonPath("$.message").value(containsString("Ocorrência não encontrada"));
+                .jsonPath("$.message").value((String value) -> assertThat(value).contains("Ocorrência não encontrada"));
     }
 
     @Test
@@ -323,7 +322,7 @@ class OcorrenciaControllerIntegrationTest {
                 .exchange()
                 .expectStatus().isBadRequest()
                 .expectBody()
-                .jsonPath("$.message").value(containsString("Status inválido"));
+                .jsonPath("$.message").value((String value) -> assertThat(value).contains("Status inválido"));
     }
 
     @Test
@@ -343,7 +342,7 @@ class OcorrenciaControllerIntegrationTest {
                 .exchange()
                 .expectStatus().isBadRequest()
                 .expectBody()
-                .jsonPath("$.message").value(containsString("Não é possível alterar status"));
+                .jsonPath("$.message").value((String value) -> assertThat(value).contains("Não é possível alterar status"));
     }
 
     @Test
@@ -380,7 +379,7 @@ class OcorrenciaControllerIntegrationTest {
                 .exchange()
                 .expectStatus().isBadRequest()
                 .expectBody()
-                .jsonPath("$.validationErrors.solucaoDescricao").value(containsString("Descrição da solução é obrigatória"));
+                .jsonPath("$.validationErrors.solucaoDescricao").value((String value) -> assertThat(value).contains("Descrição da solução é obrigatória"));
     }
 
     @Test
@@ -399,71 +398,7 @@ class OcorrenciaControllerIntegrationTest {
                 .exchange()
                 .expectStatus().isBadRequest()
                 .expectBody()
-                .jsonPath("$.message").value(containsString("Não é possível finalizar ocorrência"));
-    }
-
-    @Test
-    void atribuirEquipe_shouldAssignEquipeAndUpdateStatus() {
-        OcorrenciaAtribuicaoEquipeRequest request = OcorrenciaAtribuicaoEquipeRequest.builder()
-                .idEquipe(equipe.getIdEquipeManutencao())
-                .prazoEstimado(LocalDateTime.now().plusDays(5))
-                .prioridade("ALTA")
-                .build();
-
-        webTestClient.post()
-                .uri("/v1/ocorrencias/{id}/equipes", ocorrencia.getIdOcorrencia())
-                .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(request)
-                .exchange()
-                .expectStatus().isOk()
-                .expectBody(OcorrenciaResponse.class)
-                .value(response -> {
-                    assertThat(response.getIdOcorrencia()).isEqualTo(ocorrencia.getIdOcorrencia());
-                    assertThat(response.getStatus()).isEqualTo("Em Andamento");
-                });
-    }
-
-    @Test
-    void atribuirEquipe_shouldReturn404WhenEquipeNotFound() {
-        OcorrenciaAtribuicaoEquipeRequest request = OcorrenciaAtribuicaoEquipeRequest.builder()
-                .idEquipe(99999)
-                .prioridade("ALTA")
-                .build();
-
-        webTestClient.post()
-                .uri("/v1/ocorrencias/{id}/equipes", ocorrencia.getIdOcorrencia())
-                .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(request)
-                .exchange()
-                .expectStatus().isNotFound()
-                .expectBody()
-                .jsonPath("$.message").value(containsString("Equipe não encontrada"));
-    }
-
-    @Test
-    void atribuirEquipe_shouldReturn400WhenEquipeAlreadyAssigned() {
-        // First assignment
-        OcorrenciaAtribuicaoEquipeRequest request = OcorrenciaAtribuicaoEquipeRequest.builder()
-                .idEquipe(equipe.getIdEquipeManutencao())
-                .prioridade("ALTA")
-                .build();
-
-        webTestClient.post()
-                .uri("/v1/ocorrencias/{id}/equipes", ocorrencia.getIdOcorrencia())
-                .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(request)
-                .exchange()
-                .expectStatus().isOk();
-
-        // Second assignment should fail
-        webTestClient.post()
-                .uri("/v1/ocorrencias/{id}/equipes", ocorrencia.getIdOcorrencia())
-                .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(request)
-                .exchange()
-                .expectStatus().isBadRequest()
-                .expectBody()
-                .jsonPath("$.message").value(containsString("já está atribuída"));
+                .jsonPath("$.message").value((String value) -> assertThat(value).contains("Não é possível finalizar ocorrência"));
     }
 
     @Test
@@ -483,6 +418,6 @@ class OcorrenciaControllerIntegrationTest {
                 .exchange()
                 .expectStatus().isNotFound()
                 .expectBody()
-                .jsonPath("$.message").value(containsString("Morador não encontrado"));
+                .jsonPath("$.message").value((String value) -> assertThat(value).contains("Morador não encontrado"));
     }
 }

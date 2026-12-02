@@ -1,14 +1,10 @@
 package com.amigodavizinhanca.api.service;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.amigodavizinhanca.api.database.model.CategoriaEntity;
 import com.amigodavizinhanca.api.database.model.EquipeManutencaoEntity;
 import com.amigodavizinhanca.api.database.model.EquipeOcorrenciaEntity;
@@ -23,13 +19,10 @@ import com.amigodavizinhanca.api.database.repository.iMoradorRepository;
 import com.amigodavizinhanca.api.database.repository.iOcorrenciaRepository;
 import com.amigodavizinhanca.api.dto.Ocorrencia.OcorrenciaRequest;
 import com.amigodavizinhanca.api.dto.Ocorrencia.OcorrenciaResponse;
-import com.amigodavizinhanca.api.dto.Ocorrencia.OcorrenciaUpdateStatusRequest;
 import com.amigodavizinhanca.api.dto.Ocorrencia.OcorrenciaFinalizarRequest;
 import com.amigodavizinhanca.api.dto.Ocorrencia.OcorrenciaAtribuicaoEquipeRequest;
 import com.amigodavizinhanca.api.exception.BusinessException;
 import com.amigodavizinhanca.api.exception.ResourceNotFoundException;
-
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -70,10 +63,10 @@ public class OcorrenciaService {
     // List with filters (status, categoria, morador) and pagination
     @Transactional
     public Page<OcorrenciaResponse> findAll(String status, Integer idCategoria, Integer idMorador, Pageable pageable) {
-        // Validate status if provided
+        StatusOcorrencia statusValue = null;
         if (status != null) {
             try {
-                StatusOcorrencia.valueOf(status.toUpperCase());
+                statusValue = StatusOcorrencia.valueOf(status.toUpperCase());
             } catch (IllegalArgumentException e) {
                 throw new BusinessException("Status inválido: " + status + ". Valores válidos: PENDENTE, EM_ANDAMENTO, CONCLUIDO, CANCELADO");
             }
@@ -81,7 +74,7 @@ public class OcorrenciaService {
 
         // Filters are optional - just pass them to the repository
         // If they don't match any records, an empty page will be returned
-        Page<OcorrenciaEntity> page = ocorrenciaRepository.findAllWithFilters(status, idCategoria, idMorador, pageable);
+        Page<OcorrenciaEntity> page = ocorrenciaRepository.findAllWithFilters(statusValue, idCategoria, idMorador, pageable);
         return page.map(this::toResponse);
     }
 

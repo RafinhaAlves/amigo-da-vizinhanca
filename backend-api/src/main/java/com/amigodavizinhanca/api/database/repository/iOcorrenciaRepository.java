@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.amigodavizinhanca.api.database.model.OcorrenciaEntity;
+import com.amigodavizinhanca.api.database.model.StatusOcorrencia;
 import com.amigodavizinhanca.api.dto.Ocorrencia.OcorrenciasProjection;
 import java.util.List;
 import java.util.Optional;
@@ -41,29 +42,17 @@ List<OcorrenciasProjection> getAllOcorrencias();
     @Query("UPDATE OcorrenciaEntity o SET o.status = :status WHERE o.idOcorrencia = :id")
     void updateStatus(@Param("id") Integer id, @Param("status") String status);
 
-    @Query(value = """
-        SELECT o.id_ocorrencia as idOcorrencia, o.id_morador as idMorador, o.id_categoria as idCategoria,
-               o.titulo, o.descricao,
-               o.data_registro as dataRegistro, o.endereco_problema as enderecoProblema,
-               o.status, o.solucao_descricao as solucaoDescricao, o.data_conclusao as conclusaoData
-        FROM dbo.ocorrencia o
-        LEFT JOIN dbo.morador m ON o.id_morador = m.id_morador
-        LEFT JOIN dbo.categoria c ON o.id_categoria = c.id_categoria
+    @Query("""
+        SELECT o FROM OcorrenciaEntity o
         WHERE (:status IS NULL OR o.status = :status)
-          AND (:idCategoria IS NULL OR o.id_categoria = :idCategoria)
-          AND (:idMorador IS NULL OR o.id_morador = :idMorador)
-        ORDER BY o.data_registro DESC
-        """,
-        countQuery = """
-        SELECT COUNT(*)
-        FROM dbo.ocorrencia o
-        LEFT JOIN dbo.morador m ON o.id_morador = m.id_morador
-        LEFT JOIN dbo.categoria c ON o.id_categoria = c.id_categoria
-        WHERE (:status IS NULL OR o.status = :status)
-          AND (:idCategoria IS NULL OR o.id_categoria = :idCategoria)
-          AND (:idMorador IS NULL OR o.id_morador = :idMorador)
-        """, nativeQuery = true)
-    Page<OcorrenciaEntity> findAllWithFilters(@Param("status") String status, @Param("idCategoria") Integer idCategoria, @Param("idMorador") Integer idMorador, Pageable pageable);
+          AND (:idCategoria IS NULL OR o.categoria.idCategoria = :idCategoria)
+          AND (:idMorador IS NULL OR o.morador.idMorador = :idMorador)
+        """)
+    Page<OcorrenciaEntity> findAllWithFilters(
+            @Param("status") StatusOcorrencia status,
+            @Param("idCategoria") Integer idCategoria,
+            @Param("idMorador") Integer idMorador,
+            Pageable pageable);
 
     int countByMorador_IdMorador(Integer idMorador);
 }

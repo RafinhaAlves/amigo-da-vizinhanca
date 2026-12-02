@@ -4,14 +4,19 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import com.amigodavizinhanca.api.utils.ChavesCompostas;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.IdClass;
+import jakarta.persistence.Index;
 import jakarta.persistence.*;
 import lombok.*;
 
+import com.amigodavizinhanca.api.database.converter.PrioridadeAtribuicaoConverter;
+
 @Entity
 @Getter
-@Table(name = "EQUIPE_OCORRENCIA", schema = "dbo")
+@Table(name = "EQUIPE_OCORRENCIA", schema = "dbo", indexes = {
+    @Index(name = "IDX_EquipeOcorrencia_Ocorrencia", columnList = "id_ocorrencia"),
+    @Index(name = "IDX_EquipeOcorrencia_Equipe", columnList = "id_equipe")
+})
 @IdClass(ChavesCompostas.class)
 @NoArgsConstructor
 @AllArgsConstructor
@@ -47,15 +52,14 @@ public class EquipeOcorrenciaEntity {
 
     @Column(
         name = "data_atribuicao",
-        nullable = false,
-        columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
+        nullable = false
     )
     private LocalDateTime dataAtribuicao;
 
     @Column(name = "prazo_estimado", nullable = false)
     private LocalDate prazoEstimado;
 
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = PrioridadeAtribuicaoConverter.class)
     @Column(name = "prioridade_atribuicao", nullable = false, length = 20)
     private PrioridadeAtribuicao prioridadeAtribuicao;
 }

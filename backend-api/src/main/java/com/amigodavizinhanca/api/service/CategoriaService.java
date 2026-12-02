@@ -1,17 +1,14 @@
 package com.amigodavizinhanca.api.service;
 
 import java.util.List;
-import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.amigodavizinhanca.api.database.model.CategoriaEntity;
 import com.amigodavizinhanca.api.database.repository.iCategoriaRepository;
 import com.amigodavizinhanca.api.dto.Categoria.CategoriaRequest;
 import com.amigodavizinhanca.api.dto.Categoria.CategoriaResponse;
-import com.amigodavizinhanca.api.exception.BusinessException;
+import com.amigodavizinhanca.api.exception.ConflictException;
 import com.amigodavizinhanca.api.exception.ResourceNotFoundException;
-
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -23,7 +20,7 @@ public class CategoriaService {
     @Transactional
     public CategoriaResponse create(CategoriaRequest request) {
         if (categoriaRepository.existsByNome(request.getNome())) {
-            throw new BusinessException("Categoria já cadastrada com o nome: " + request.getNome());
+            throw new ConflictException("Categoria já cadastrada com o nome: " + request.getNome());
         }
 
         CategoriaEntity entity = CategoriaEntity.builder()
@@ -59,7 +56,7 @@ public class CategoriaService {
                 .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada com id: " + id));
 
         if (!existing.getNome().equals(request.getNome()) && categoriaRepository.existsByNome(request.getNome())) {
-            throw new BusinessException("Categoria já cadastrada com o nome: " + request.getNome());
+            throw new ConflictException("Categoria já cadastrada com o nome: " + request.getNome());
         }
 
         existing.setNome(request.getNome());

@@ -3,16 +3,19 @@ package com.amigodavizinhanca.api;
 import com.amigodavizinhanca.api.dto.Morador.MoradorLoginRequest;
 import com.amigodavizinhanca.api.dto.Morador.MoradorRequest;
 import com.amigodavizinhanca.api.dto.Morador.MoradorResponse;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.amigodavizinhanca.api.dto.Morador.AuthResponse;
+import com.amigodavizinhanca.api.database.repository.iMoradorRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -27,15 +30,18 @@ class MoradorControllerIntegrationTest {
     private int port;
 
     private WebTestClient webTestClient;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    @Autowired
+    private JwtEncoder jwtEncoder;
+    @Autowired
+    private iMoradorRepository moradorRepository;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
     private final AtomicInteger createdMoradorId = new AtomicInteger();
     private final AtomicInteger testCounter = new AtomicInteger();
 
     @BeforeEach
     void setUp() {
-        this.webTestClient = WebTestClient.bindToServer()
-                .baseUrl("http://localhost:" + port)
-                .build();
+        this.webTestClient = AuthenticatedTestClient.create(port, jwtEncoder);
     }
 
     private String uniqueEmail(String base) {
@@ -48,7 +54,7 @@ class MoradorControllerIntegrationTest {
         String email = uniqueEmail("joao@email.com");
         MoradorRequest request = createValidRequest("João Silva", email);
 
-        webTestClient.post()
+        unauthenticatedClient().post()
                 .uri("/v1/moradores")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(request)
@@ -62,10 +68,13 @@ class MoradorControllerIntegrationTest {
                     assertThat(response.getTelefone()).isEqualTo("81999999999");
                     createdMoradorId.set(response.getIdMorador());
                 });
+        String storedPassword = moradorRepository.findByEmail(email).orElseThrow().getSenha();
+        assertThat(storedPassword).isNotEqualTo(request.getSenha());
+        assertThat(passwordEncoder.matches(request.getSenha(), storedPassword)).isTrue();
     }
 
     @Test
-    void register_withDuplicateEmail_shouldReturn400() {
+    void register_withDuplicateEmail_shouldReturn409() {
         String email = uniqueEmail("joao@email.com");
         MoradorRequest request = createValidRequest("João Silva", email);
 
@@ -81,11 +90,11 @@ class MoradorControllerIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(request)
                 .exchange()
-                .expectStatus().isBadRequest()
+                .expectStatus().isEqualTo(409)
                 .expectBody()
-                .jsonPath("$.status").isEqualTo(400)
-                .jsonPath("$.error").isEqualTo("Bad Request")
-                .jsonPath("$.message").isEqualTo("Email já cadastrado: " + email);
+                .jsonPath("$.status").isEqualTo(409)
+                .jsonPath("$.error").isEqualTo("Conflict")
+                .jsonPath("$.message").isEqualTo("Email já cadastrado");
     }
 
     @Test
@@ -122,7 +131,7 @@ class MoradorControllerIntegrationTest {
     }
 
     @Test
-    void login_shouldReturnMorador_whenCredentialsValid() {
+    void login_shouldReturnTokenAndMorador_whenCredentialsValid() {
         String email = uniqueEmail("maria@email.com");
         MoradorRequest request = createValidRequest("Maria Santos", email);
         webTestClient.post()
@@ -136,21 +145,35 @@ class MoradorControllerIntegrationTest {
         loginRequest.setEmail(email);
         loginRequest.setSenha("Senha@1234");
 
-        webTestClient.post()
+        AuthResponse response = unauthenticatedClient().post()
                 .uri("/v1/moradores/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(loginRequest)
                 .exchange()
                 .expectStatus().isOk()
-                .expectBody(MoradorResponse.class)
-                .value(response -> {
-                    assertThat(response.getNome()).isEqualTo("Maria Santos");
-                    assertThat(response.getEmail()).isEqualTo(email);
-                });
+                .expectBody(AuthResponse.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(response).isNotNull();
+        assertThat(response.accessToken()).isNotBlank();
+        assertThat(response.tokenType()).isEqualTo("Bearer");
+        assertThat(response.expiresIn()).isPositive();
+        assertThat(response.morador().getNome()).isEqualTo("Maria Santos");
+        assertThat(response.morador().getEmail()).isEqualTo(email);
+
+        WebTestClient tokenClient = WebTestClient.bindToServer()
+                .baseUrl("http://localhost:" + port)
+                .defaultHeader("Authorization", "Bearer " + response.accessToken())
+                .build();
+        tokenClient.get()
+                .uri("/v1/moradores/{id}", response.morador().getIdMorador())
+                .exchange()
+                .expectStatus().isOk();
     }
 
     @Test
-    void login_shouldReturn400_whenCredentialsInvalid() {
+    void login_shouldReturn401_whenCredentialsInvalid() {
         MoradorLoginRequest loginRequest = new MoradorLoginRequest();
         loginRequest.setEmail("inexistente@email.com");
         loginRequest.setSenha("Senha@1234");
@@ -160,11 +183,42 @@ class MoradorControllerIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(loginRequest)
                 .exchange()
-                .expectStatus().isBadRequest()
+                .expectStatus().isUnauthorized()
                 .expectBody()
-                .jsonPath("$.status").isEqualTo(400)
-                .jsonPath("$.error").isEqualTo("Bad Request")
+                .jsonPath("$.status").isEqualTo(401)
+                .jsonPath("$.error").isEqualTo("Unauthorized")
                 .jsonPath("$.message").isEqualTo("Credenciais inválidas");
+    }
+
+    @Test
+    void findById_withoutToken_shouldReturn401() {
+        WebTestClient unauthenticatedClient = unauthenticatedClient();
+        unauthenticatedClient.get()
+                .uri("/v1/moradores/{id}", 1)
+                .exchange()
+                .expectStatus().isUnauthorized()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo(401)
+                .jsonPath("$.error").isEqualTo("Unauthorized")
+                .jsonPath("$.path").isEqualTo("/v1/moradores/1");
+
+        unauthenticatedClient.get()
+                .uri("/v1/categorias")
+                .exchange()
+                .expectStatus().isOk();
+
+        unauthenticatedClient.post()
+                .uri("/v1/categorias")
+                .exchange()
+                .expectStatus().isUnauthorized();
+
+        unauthenticatedClient.mutate()
+                .defaultHeader("Authorization", "Bearer invalid-token")
+                .build()
+                .get()
+                .uri("/v1/moradores/1")
+                .exchange()
+                .expectStatus().isUnauthorized();
     }
 
     @Test
@@ -266,7 +320,7 @@ class MoradorControllerIntegrationTest {
     }
 
     @Test
-    void update_withDuplicateEmail_shouldReturn400() {
+    void update_withDuplicateEmail_shouldReturn409() {
         String email1 = uniqueEmail("user1@email.com");
         webTestClient.post()
                 .uri("/v1/moradores")
@@ -293,11 +347,11 @@ class MoradorControllerIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(updateRequest)
                 .exchange()
-                .expectStatus().isBadRequest()
+                .expectStatus().isEqualTo(409)
                 .expectBody()
-                .jsonPath("$.status").isEqualTo(400)
-                .jsonPath("$.error").isEqualTo("Bad Request")
-                .jsonPath("$.message").isEqualTo("Email já cadastrado: " + email1);
+                .jsonPath("$.status").isEqualTo(409)
+                .jsonPath("$.error").isEqualTo("Conflict")
+                .jsonPath("$.message").isEqualTo("Email já cadastrado");
     }
 
     @Test
@@ -363,5 +417,11 @@ class MoradorControllerIntegrationTest {
         request.setComplemento("Apto 1");
         request.setSenha("Senha@1234");
         return request;
+    }
+
+    private WebTestClient unauthenticatedClient() {
+        return WebTestClient.bindToServer()
+                .baseUrl("http://localhost:" + port)
+                .build();
     }
 }

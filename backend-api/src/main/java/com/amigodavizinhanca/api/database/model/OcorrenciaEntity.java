@@ -3,9 +3,9 @@ package com.amigodavizinhanca.api.database.model;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
@@ -19,8 +19,14 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 import java.util.Set;
 
+import com.amigodavizinhanca.api.database.converter.StatusOcorrenciaConverter;
+
 @Entity
-@Table(name = "OCORRENCIA", schema = "dbo")
+@Table(name = "OCORRENCIA", schema = "dbo", indexes = {
+    @Index(name = "IDX_Ocorrencia_ConsultaPublica", columnList = "status, id_categoria, data_registro DESC"),
+    @Index(name = "IDX_Ocorrencia_Morador", columnList = "id_morador"),
+    @Index(name = "IDX_Ocorrencia_Categoria", columnList = "id_categoria")
+})
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter
@@ -56,19 +62,19 @@ public class OcorrenciaEntity {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String descricao;
 
-    @Column(name = "data_registro", nullable = false, columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
+    @Column(name = "data_registro", nullable = false)
     private LocalDateTime dataRegistro;
 
     @Column(name = "endereco_problema", nullable = false, length = 200)
     private String enderecoProblema;
 
-    @Enumerated(jakarta.persistence.EnumType.STRING)
-    @Column(nullable = false, columnDefinition = "VARCHAR(20) DEFAULT 'PENDENTE'")
+    @Convert(converter = StatusOcorrenciaConverter.class)
+    @Column(nullable = false, columnDefinition = "VARCHAR(20) DEFAULT 'Pendente'")
     private StatusOcorrencia status;
 
     @Column(name = "solucao_descricao", columnDefinition = "TEXT")
     private String solucaoDescricao;
 
-    @Column(name = "data_conclusao", columnDefinition = "TIMESTAMP")
+    @Column(name = "data_conclusao")
     private LocalDateTime conclusaoData;
 }

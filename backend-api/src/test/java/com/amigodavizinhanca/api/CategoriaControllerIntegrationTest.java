@@ -1,20 +1,17 @@
 package com.amigodavizinhanca.api;
-
 import com.amigodavizinhanca.api.dto.Categoria.CategoriaRequest;
 import com.amigodavizinhanca.api.dto.Categoria.CategoriaResponse;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.reactive.server.WebTestClient;
-
 import java.util.concurrent.atomic.AtomicInteger;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -26,15 +23,14 @@ class CategoriaControllerIntegrationTest {
     private int port;
 
     private WebTestClient webTestClient;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    @Autowired
+    private JwtEncoder jwtEncoder;
     private final AtomicInteger createdCategoriaId = new AtomicInteger();
     private final AtomicInteger testCounter = new AtomicInteger();
 
     @BeforeEach
     void setUp() {
-        this.webTestClient = WebTestClient.bindToServer()
-                .baseUrl("http://localhost:" + port)
-                .build();
+        this.webTestClient = AuthenticatedTestClient.create(port, jwtEncoder);
     }
 
     private String uniqueNome(String base) {
@@ -63,7 +59,7 @@ class CategoriaControllerIntegrationTest {
     }
 
     @Test
-    void create_withDuplicateNome_shouldReturn400() {
+    void create_withDuplicateNome_shouldReturn409() {
         String nome = uniqueNome("Limpeza");
         CategoriaRequest request = createValidRequest(nome, "Serviços de limpeza");
 
@@ -79,10 +75,10 @@ class CategoriaControllerIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(request)
                 .exchange()
-                .expectStatus().isBadRequest()
+                .expectStatus().isEqualTo(409)
                 .expectBody()
-                .jsonPath("$.status").isEqualTo(400)
-                .jsonPath("$.error").isEqualTo("Bad Request")
+                .jsonPath("$.status").isEqualTo(409)
+                .jsonPath("$.error").isEqualTo("Conflict")
                 .jsonPath("$.message").isEqualTo("Categoria já cadastrada com o nome: " + nome);
     }
 
@@ -204,7 +200,7 @@ class CategoriaControllerIntegrationTest {
     }
 
     @Test
-    void update_withDuplicateNome_shouldReturn400() {
+    void update_withDuplicateNome_shouldReturn409() {
         String nome1 = uniqueNome("Categoria Original");
         webTestClient.post()
                 .uri("/v1/categorias")
@@ -231,10 +227,10 @@ class CategoriaControllerIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(updateRequest)
                 .exchange()
-                .expectStatus().isBadRequest()
+                .expectStatus().isEqualTo(409)
                 .expectBody()
-                .jsonPath("$.status").isEqualTo(400)
-                .jsonPath("$.error").isEqualTo("Bad Request")
+                .jsonPath("$.status").isEqualTo(409)
+                .jsonPath("$.error").isEqualTo("Conflict")
                 .jsonPath("$.message").isEqualTo("Categoria já cadastrada com o nome: " + nome1);
     }
 

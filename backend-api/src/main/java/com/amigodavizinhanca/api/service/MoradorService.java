@@ -1,36 +1,41 @@
 package com.amigodavizinhanca.api.service;
 
 import java.util.List;
-import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.amigodavizinhanca.api.database.model.MoradorEntity;
 import com.amigodavizinhanca.api.database.repository.iMoradorRepository;
+import com.amigodavizinhanca.api.dto.Morador.AuthResponse;
 import com.amigodavizinhanca.api.dto.Morador.MoradorRequest;
 import com.amigodavizinhanca.api.dto.Morador.MoradorResponse;
 import com.amigodavizinhanca.api.dto.Morador.MoradorLoginRequest;
-import com.amigodavizinhanca.api.exception.BusinessException;
+import com.amigodavizinhanca.api.exception.ConflictException;
+import com.amigodavizinhanca.api.exception.InvalidCredentialsException;
 import com.amigodavizinhanca.api.exception.ResourceNotFoundException;
+import com.amigodavizinhanca.api.security.JwtTokenService;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Service
 @RequiredArgsConstructor
 public class MoradorService {
 
     private final iMoradorRepository moradorRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtTokenService jwtTokenService;
 
     @Transactional
     public MoradorResponse register(MoradorRequest request) {
         if (moradorRepository.existsByEmail(request.getEmail())) {
-            throw new BusinessException("Email já cadastrado: " + request.getEmail());
+            throw new ConflictException("Email já cadastrado");
         }
 
         MoradorEntity entity = MoradorEntity.builder()
                 .nome(request.getNome())
                 .email(request.getEmail())
-                .senha(request.getSenha())
+                .senha(passwordEncoder.encode(request.getSenha()))
                 .telefone(request.getTelefone())
                 .cep(request.getCep())
                 .municipio(request.getMunicipio())
@@ -44,12 +49,15 @@ public class MoradorService {
         return toResponse(saved);
     }
 
-    public MoradorResponse login(MoradorLoginRequest request) {
-        Optional<MoradorEntity> morador = moradorRepository.findByEmailAndSenha(request.getEmail(), request.getSenha());
-        if (morador.isEmpty()) {
-            throw new BusinessException("Credenciais inválidas");
-        }
-        return toResponse(morador.get());
+    public AuthResponse login(MoradorLoginRequest request) {
+        MoradorEntity morador = moradorRepository.findByEmail(request.getEmail())
+                .filter(entity -> passwordEncoder.matches(request.getSenha(), entity.getSenha()))
+                .orElseThrow(InvalidCredentialsException::new);
+        return new AuthResponse(
+                "Bearer",
+                jwtTokenService.issueToken(morador.getIdMorador()),
+                jwtTokenService.getExpirationSeconds(),
+                toResponse(morador));
     }
 
     public MoradorResponse findById(int id) {
@@ -76,12 +84,12 @@ public class MoradorService {
                 .orElseThrow(() -> new ResourceNotFoundException("Morador não encontrado com id: " + id));
 
         if (!existing.getEmail().equals(request.getEmail()) && moradorRepository.existsByEmail(request.getEmail())) {
-            throw new BusinessException("Email já cadastrado: " + request.getEmail());
+            throw new ConflictException("Email já cadastrado");
         }
 
         existing.setNome(request.getNome());
         existing.setEmail(request.getEmail());
-        existing.setSenha(request.getSenha());
+        existing.setSenha(passwordEncoder.encode(request.getSenha()));
         existing.setTelefone(request.getTelefone());
         existing.setCep(request.getCep());
         existing.setMunicipio(request.getMunicipio());

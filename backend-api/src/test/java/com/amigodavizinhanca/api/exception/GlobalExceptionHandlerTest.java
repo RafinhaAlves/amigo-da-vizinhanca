@@ -1,13 +1,14 @@
 package com.amigodavizinhanca.api.exception;
 
+import com.amigodavizinhanca.api.AuthenticatedTestClient;
 import com.amigodavizinhanca.api.dto.Ocorrencia.OcorrenciaRequest;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
@@ -19,13 +20,13 @@ class GlobalExceptionHandlerTest {
     private int port;
 
     private WebTestClient webTestClient;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Autowired
+    private JwtEncoder jwtEncoder;
 
     @BeforeEach
     void setUp() {
-        this.webTestClient = WebTestClient.bindToServer()
-                .baseUrl("http://localhost:" + port)
-                .build();
+        this.webTestClient = AuthenticatedTestClient.create(port, jwtEncoder);
     }
 
     @Test
@@ -80,5 +81,20 @@ class GlobalExceptionHandlerTest {
                 .jsonPath("$.message").isEqualTo("Morador não encontrado com id: 999999")
                 .jsonPath("$.path").isEqualTo("/v1/ocorrencias")
                 .jsonPath("$.validationErrors").isEmpty();
+    }
+
+    @Test
+    void malformedJson_shouldReturnStandardizedBadRequest() {
+        webTestClient.post()
+                .uri("/v1/moradores")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{")
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo(400)
+                .jsonPath("$.error").isEqualTo("Bad Request")
+                .jsonPath("$.message").isEqualTo("O corpo da requisição está ausente ou em formato inválido.")
+                .jsonPath("$.path").isEqualTo("/v1/moradores");
     }
 }

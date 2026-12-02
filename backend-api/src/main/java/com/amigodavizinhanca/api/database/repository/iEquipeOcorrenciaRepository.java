@@ -20,4 +20,8 @@ public interface iEquipeOcorrenciaRepository extends JpaRepository<EquipeOcorren
     void deleteByIdOcorrencia(@Param("idOcorrencia") Integer idOcorrencia);
 
     boolean existsByIdOcorrenciaAndIdEquipe(Integer idOcorrencia, Integer idEquipe);
+
+    @Modifying
+    @Query("DELETE FROM EquipeOcorrenciaEntity e WHERE e.idOcorrencia = :idOcorrencia AND e.idEquipe = :idEquipe")
+    void deleteByIdOcorrenciaAndIdEquipe(@Param("idOcorrencia") Integer idOcorrencia, @Param("idEquipe") Integer idEquipe);
 }

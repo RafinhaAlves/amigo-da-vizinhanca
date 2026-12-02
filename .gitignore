@@ -10,6 +10,7 @@ ocorrencias.txt
 target/
 .mvn/
 *.jar
+*.log
 
 # IDEs e Sistema
 .vscode/

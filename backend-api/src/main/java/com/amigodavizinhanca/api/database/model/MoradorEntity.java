@@ -5,6 +5,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
@@ -14,9 +15,11 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table (name = "MORADOR", schema = "dbo")
+@Table(name = "MORADOR", schema = "dbo", indexes = {
+    @Index(name = "IDX_Morador_Email", columnList = "email", unique = true)
+})
 @NoArgsConstructor
-@AllArgsConstructor 
+@AllArgsConstructor
 @Getter
 @Setter
 @Builder 
